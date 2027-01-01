@@ -12,6 +12,18 @@
       "charge_id": "stxTOMjQM_d35uEoye9gonHgmHZXzh4eBOSp1IrYUrnQw_m-DRH9U77sidcjSRmJepxFbNDfZtOu0LvctdiJMBCM3oTKpNOL1Eum2dVSad63Zs",
       "date": "2027-01-01T20:31:27+00:00",
       "status": "refunded"
+    },
+    {
+      "id": 2,
+      "user_id": 9138578612,
+      "username": "O101010101O1",
+      "full_name": "01010101",
+      "product_id": "p1",
+      "product": "Товар 1",
+      "price": 1,
+      "charge_id": "stx9Hgctyn_a2UaOR-Lkbn70vw1nQRXH-cPGGqyvsSRl2FQ0C0hAzcyuFTtJhSdfoquiTYkdJ8Td27KP4WANiBPOPP-SzWFXJ-V8hepvqQ0Fhw",
+      "date": "2027-01-01T20:32:48+00:00",
+      "status": "pending"
     }
   ],
   "notified": [],
