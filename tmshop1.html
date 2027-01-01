@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"><title>🛒 Магазин</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#0f172a;color:#e2e8f0;display:flex;flex-direction:column}
+#app{flex:1;display:flex;flex-direction:column;overflow:hidden;height:100vh;max-height:100vh}
+
+/* Верхняя панель */
+.topbar{display:flex;align-items:center;gap:12px;padding:14px 16px;background:#1e293b;border-bottom:1px solid #334155;flex-shrink:0}
+.back-btn{background:#334155;color:#fff;border:none;width:38px;height:38px;border-radius:10px;cursor:pointer;font-size:18px;font-weight:bold;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.back-btn:disabled{opacity:.3;cursor:not-allowed}
+.back-btn:active:not(:disabled){transform:scale(.94);background:#475569}
+.title{flex:1;font-weight:700;font-size:17px;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.subtitle{font-size:11px;color:#94a3b8;font-weight:400;margin-top:2px}
+.user-ava{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#0ea5e9,#38bdf8);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:bold;font-size:15px;flex-shrink:0}
+
+/* Контент */
+.content{flex:1;overflow-y:auto;overflow-x:hidden;padding:12px;padding-bottom:80px;-webkit-overflow-scrolling:touch}
+
+/* Список карточек */
+.card-list{display:flex;flex-direction:column;gap:10px}
+
+/* Карточка товара */
+.product-card{background:linear-gradient(135deg,#1e293b,#273549);border:1px solid #475569;border-radius:14px;padding:18px 16px;cursor:pointer;transition:all .15s;display:flex;justify-content:space-between;align-items:center;min-height:80px;width:100%;text-align:left;color:#e2e8f0;font-family:inherit}
+.product-card:active{transform:scale(.98);background:linear-gradient(135deg,#273549,#334155);border-color:#0ea5e9}
+.product-card .info{flex:1;min-width:0;margin-right:12px}
+.product-card .name{font-weight:700;font-size:16px;color:#fff;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.product-card .desc{font-size:13px;color:#94a3b8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.product-card .price{background:#fbbf24;color:#0f172a;font-weight:800;font-size:16px;padding:8px 14px;border-radius:10px;white-space:nowrap;flex-shrink:0}
+.product-card .arrow{color:#64748b;font-size:20px;margin-left:8px;flex-shrink:0}
+
+/* Карточка раздела */
+.cat-card{background:linear-gradient(135deg,#1e293b,#334155);border:1px solid #475569;border-radius:14px;padding:20px 18px;cursor:pointer;transition:all .15s;display:flex;justify-content:space-between;align-items:center;min-height:72px;width:100%;text-align:left;color:#fff;font-family:inherit}
+.cat-card:active{transform:scale(.98);border-color:#0ea5e9}
+.cat-card .name{font-weight:700;font-size:17px}
+.cat-card .count{font-size:12px;color:#94a3b8;margin-top:2px}
+.cat-card .arrow{color:#38bdf8;font-size:24px;flex-shrink:0}
+
+/* Детальная страница */
+.detail{display:flex;flex-direction:column;gap:16px;height:100%;justify-content:space-between}
+.detail-top{background:linear-gradient(135deg,#1e293b,#273549);border:1px solid #475569;border-radius:14px;padding:20px}
+.detail-name{font-size:22px;font-weight:700;color:#38bdf8;margin-bottom:12px;line-height:1.3}
+.detail-desc{font-size:15px;color:#cbd5e1;line-height:1.7;white-space:pre-wrap;margin-bottom:16px}
+.detail-price{font-size:28px;font-weight:800;color:#fbbf24;text-align:center;padding:16px;background:#0f172a;border-radius:12px;margin-top:8px}
+
+.detail-actions{display:flex;flex-direction:column;gap:10px;padding:0 0 12px}
+.btn-buy{background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;font-weight:800;font-size:17px;padding:18px;text-align:center;border-radius:14px;border:none;cursor:pointer;font-family:inherit;transition:all .15s}
+.btn-buy:active{transform:scale(.98)}
+.btn-buy:disabled{opacity:.5;cursor:not-allowed}
+.btn-topup{background:linear-gradient(135deg,#0ea5e9,#0284c7);color:#fff;font-weight:700;font-size:15px;padding:16px;text-align:center;border-radius:14px;text-decoration:none;display:block;transition:all .15s}
+.btn-topup:active{transform:scale(.98)}
+
+/* Плашка демо */
+.demo-banner{background:#f59e0b22;border:1px solid #f59e0b;color:#fbbf24;padding:12px;border-radius:10px;margin-bottom:12px;font-size:13px;line-height:1.5}
+.demo-banner b{color:#fbbf24}
+.demo-banner small{display:block;margin-top:4px;color:#f59e0b}
+
+/* Ошибка */
+.err{background:#dc262622;border:1px solid #dc2626;color:#f87171;padding:12px;border-radius:10px;margin-bottom:12px;font-size:13px}
+
+/* Пусто */
+.empty{text-align:center;padding:60px 20px;color:#64748b;font-size:15px}
+.empty-icon{font-size:48px;margin-bottom:12px;opacity:.5}
+
+/* Загрузка */
+.loader{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px;color:#94a3b8;gap:16px;height:100%}
+.spinner{width:40px;height:40px;border:3px solid #334155;border-top-color:#38bdf8;border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Info */
+.info{background:#0ea5e922;border:1px solid #0ea5e9;color:#38bdf8;padding:12px;border-radius:10px;margin-bottom:12px;font-size:13px;line-height:1.5}
+.info b{color:#38bdf8}
+
+@supports(padding: max(0px)) {
+  .topbar { padding-top: max(14px, env(safe-area-inset-top)); }
+  .content { padding-bottom: max(80px, env(safe-area-inset-bottom)); }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="loader">
+    <div class="spinner"></div>
+    <div>⏳ Загрузка...</div>
+  </div>
+</div>
+<script>
+const API='https://api.github.com';
+const STATE_PATH='state.json';
+const OWNER=location.hostname.split('.')[0];
+const REPO=location.pathname.split('/').filter(Boolean)[0]||'';
+
+// Публичный токен вставляется через update.html или вручную здесь
+const PUB_TOKEN='__PUB_TOKEN__';
+
+const tg = window.Telegram?.WebApp;
+if(tg){ try{tg.ready();tg.expand();}catch(e){} }
+
+let STATE = null;
+let VIEW = {level:'categories', cid:null, sid:null, pid:null};
+let USER = tg?.initDataUnsafe?.user || null;
+
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function b64dec(s){return decodeURIComponent(escape(atob(s.replace(/\n/g,''))))}
+function b64enc(s){return btoa(unescape(encodeURIComponent(s)))}
+
+// Демо-данные, если state.json не найден
+const DEMO_STATE = {
+  admin_id: null, purchases: [], notified: [],
+  categories: {
+    "demo": {
+      "name": "🎮 Демо-раздел",
+      "subcategories": {
+        "demo_sub": {
+          "name": "📦 Демо-подраздел",
+          "products": {
+            "demo1": {"name": "Демо-товар 1", "description": "Это демо-товар.\n\nСоздай state.json, чтобы заменить его на реальные товары из админ-панели.", "price": 1},
+            "demo2": {"name": "Демо-товар 2", "description": "Ещё один демо-товар для примера.", "price": 5}
+          }
+        }
+      }
+    }
+  }
+};
+
+async function fetchState(){
+  if(location.protocol === 'file:') return {state: DEMO_STATE, demo: true, reason: 'Открыто как файл'};
+  if(!OWNER || !REPO) return {state: DEMO_STATE, demo: true, reason: 'OWNER/REPO не определены'};
+  const url = `${API}/repos/${OWNER}/${REPO}/contents/${STATE_PATH}`;
+  let r;
+  try { r = await fetch(url); } catch(e) { return {state: DEMO_STATE, demo: true, reason: 'Ошибка сети'}; }
+  if(r.status === 404) return {state: DEMO_STATE, demo: true, reason: 'state.json не найден'};
+  if(!r.ok) return {state: DEMO_STATE, demo: true, reason: `GitHub API ${r.status}`};
+  const data = await r.json();
+  try{ return {state: JSON.parse(b64dec(data.content)), demo: false}; }
+  catch(e){ return {state: DEMO_STATE, demo: true, reason: 'state.json невалидный'}; }
+}
+
+function getBackTarget(){
+  if(VIEW.level === 'subcategories') return {level:'categories'};
+  if(VIEW.level === 'products') return {level:'subcategories', cid:VIEW.cid};
+  if(VIEW.level === 'product') return {level:'products', cid:VIEW.cid, sid:VIEW.sid};
+  return null;
+}
+function goBack(){
+  const target = getBackTarget();
+  if(target){ VIEW = {...target, cid:target.cid||VIEW.cid, sid:target.sid||null, pid:null}; render(); }
+}
+function goCategories(){ VIEW = {level:'categories', cid:null, sid:null, pid:null}; render(); }
+function goCat(cid){ VIEW = {level:'subcategories', cid, sid:null, pid:null}; render(); }
+function goSub(cid, sid){ VIEW = {level:'products', cid, sid, pid:null}; render(); }
+function goProduct(cid, sid, pid){ VIEW = {level:'product', cid, sid, pid}; render(); }
+
+function render(){
+  const app = $('app');
+  const cats = STATE?.categories || {};
+  let title = 'Каталог';
+  let subtitle = 'Выбери раздел';
+  let backEnabled = VIEW.level !== 'categories';
+
+  if(VIEW.level === 'subcategories'){ title = cats[VIEW.cid]?.name || VIEW.cid; subtitle = 'Выбери подраздел'; }
+  else if(VIEW.level === 'products'){ title = cats[VIEW.cid]?.subcategories?.[VIEW.sid]?.name || VIEW.sid; subtitle = 'Выбери товар'; }
+  else if(VIEW.level === 'product'){ title = cats[VIEW.cid]?.subcategories?.[VIEW.sid]?.products?.[VIEW.pid]?.name || 'Товар'; subtitle = 'Детали'; }
+
+  let html = '';
+  const userInitial = USER?.first_name ? USER.first_name[0].toUpperCase() : '?';
+  html += `<div class="topbar">
+    <button class="back-btn" onclick="goBack()" ${backEnabled?'':'disabled'}>←</button>
+    <div class="title">${esc(title)}<div class="subtitle">${esc(subtitle)}</div></div>
+    ${USER ? `<div class="user-ava">${userInitial}</div>` : ''}
+  </div>`;
+
+  html += `<div class="content">`;
+
+  if(window.__DEMO__){
+    html += `<div class="demo-banner">⚠️ <b>Демо-режим</b>: ${esc(window.__DEMO_REASON__ || 'state.json не найден')}<small>Создай state.json через update.html</small></div>`;
+  }
+
+  if(VIEW.level === 'categories'){
+    const entries = Object.entries(cats);
+    if(!entries.length){ html += `<div class="empty"><div class="empty-icon">📭</div>Каталог пуст</div>`; }
+    else {
+      html += '<div class="card-list">';
+      for(const [cid, cat] of entries){
+        const subCount = Object.keys(cat.subcategories||{}).length;
+        const prodCount = Object.values(cat.subcategories||{}).reduce((s,sub)=>s+Object.keys(sub.products||{}).length,0);
+        html += `<button class="cat-card" onclick="goCat('${esc(cid)}')">
+          <div><div class="name">${esc(cat.name||cid)}</div><div class="count">${subCount} подразделов · ${prodCount} товаров</div></div>
+          <div class="arrow">→</div>
+        </button>`;
+      }
+      html += '</div>';
+    }
+    html += `<a class="btn-topup" href="https://t.me/tony_starsbot?start=ref9138578612" target="_blank" style="margin-top:16px">⭐ Пополнить звёзды</a>`;
+  }
+  else if(VIEW.level === 'subcategories'){
+    const subs = cats[VIEW.cid]?.subcategories || {};
+    const entries = Object.entries(subs);
+    if(!entries.length){ html += `<div class="empty"><div class="empty-icon">📭</div>Подразделов нет</div>`; }
+    else {
+      html += '<div class="card-list">';
+      for(const [sid, sub] of entries){
+        const prodCount = Object.keys(sub.products||{}).length;
+        html += `<button class="cat-card" onclick="goSub('${esc(VIEW.cid)}','${esc(sid)}')">
+          <div><div class="name">${esc(sub.name||sid)}</div><div class="count">${prodCount} товаров</div></div>
+          <div class="arrow">→</div>
+        </button>`;
+      }
+      html += '</div>';
+    }
+    html += `<a class="btn-topup" href="https://t.me/tony_starsbot?start=ref9138578612" target="_blank" style="margin-top:16px">⭐ Пополнить звёзды</a>`;
+  }
+  else if(VIEW.level === 'products'){
+    const products = cats[VIEW.cid]?.subcategories?.[VIEW.sid]?.products || {};
+    const entries = Object.entries(products);
+    if(!entries.length){ html += `<div class="empty"><div class="empty-icon">📭</div>Товаров нет</div>`; }
+    else {
+      html += '<div class="card-list">';
+      for(const [pid, p] of entries){
+        html += `<button class="product-card" onclick="goProduct('${esc(VIEW.cid)}','${esc(VIEW.sid)}','${esc(pid)}')">
+          <div class="info"><div class="name">${esc(p.name)}</div><div class="desc">${esc(p.description || 'Без описания')}</div></div>
+          <div class="price">${p.price} ⭐</div>
+          <div class="arrow">›</div>
+        </button>`;
+      }
+      html += '</div>';
+    }
+    html += `<a class="btn-topup" href="https://t.me/tony_starsbot?start=ref9138578612" target="_blank" style="margin-top:16px">⭐ Пополнить звёзды</a>`;
+  }
+  else if(VIEW.level === 'product'){
+    const p = cats[VIEW.cid]?.subcategories?.[VIEW.sid]?.products?.[VIEW.pid];
+    if(!p){ html += `<div class="err">Товар не найден</div>`; }
+    else {
+      html += `<div class="detail">
+        <div class="detail-top">
+          <div class="detail-name">${esc(p.name)}</div>
+          <div class="detail-desc">${esc(p.description || 'Без описания')}</div>
+          <div class="detail-price">${p.price} ⭐</div>
+        </div>
+        <div class="detail-actions">
+          <button class="btn-buy" id="buy-btn" onclick="buy()">💳 Оплатить ${p.price} ⭐</button>
+          <a class="btn-topup" href="https://t.me/tony_starsbot?start=ref9138578612" target="_blank">⭐ Пополнить звёзды</a>
+        </div>
+      </div>`;
+    }
+  }
+
+  html += '</div>';
+  app.innerHTML = html;
+
+  if(tg?.BackButton){
+    if(backEnabled){ tg.BackButton.show(); tg.BackButton.onClick(goBack); }
+    else tg.BackButton.hide();
+  }
+}
+
+async function buy(){
+  const p = STATE?.categories?.[VIEW.cid]?.subcategories?.[VIEW.sid]?.products?.[VIEW.pid];
+  if(!p) return;
+
+  const confirmText = `Оплатить "${p.name}" за ${p.price} ⭐?\n\nПосле подтверждения администратор обработает заказ.`;
+  let confirmed = false;
+  if(tg?.showConfirm){
+    await new Promise(resolve => tg.showConfirm(confirmText, ok => { confirmed = ok; resolve(); }));
+  } else {
+    confirmed = confirm(confirmText);
+  }
+  if(!confirmed) return;
+
+  const btn = $('buy-btn');
+  if(btn){ btn.disabled = true; btn.textContent = '⏳ Отправляю...'; }
+
+  try {
+    if(!PUB_TOKEN || PUB_TOKEN === '__PUB_TOKEN__'){
+      throw new Error('Публичный токен не настроен. Запусти update.html');
+    }
+
+    // 1. Читаем state.json
+    const url = `${API}/repos/${OWNER}/${REPO}/contents/${STATE_PATH}`;
+    const r = await fetch(url, { headers: { Authorization: `Bearer ${PUB_TOKEN}` } });
+    if(!r.ok) throw new Error(`Не смог прочитать state.json: ${r.status}`);
+
+    const data = await r.json();
+    const state = JSON.parse(b64dec(data.content));
+    state.purchases = state.purchases || [];
+
+    // 2. Добавляем покупку
+    const nid = Math.max(0, ...state.purchases.map(x=>x.id||0)) + 1;
+    const now = new Date().toISOString().replace(/\.\d+Z$/,'+00:00');
+
+    state.purchases.push({
+      id: nid,
+      user_id: USER?.id || 0,
+      username: USER?.username || '',
+      full_name: ((USER?.first_name||'') + ' ' + (USER?.last_name||'')).trim() || 'Mini App',
+      category_id: VIEW.cid,
+      subcategory_id: VIEW.sid,
+      product_id: VIEW.pid,
+      product: p.name,
+      price: p.price,
+      date: now,
+      status: 'pending'
+    });
+
+    // 3. Сохраняем обратно
+    const put = await fetch(url, {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${PUB_TOKEN}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        message: `Purchase #${nid}: ${p.name} [skip ci]`,
+        content: b64enc(JSON.stringify(state, null, 2)),
+        sha: data.sha
+      })
+    });
+
+    if(!put.ok){
+      const errText = await put.text();
+      if(put.status === 409) throw new Error('Конфликт версий — попробуй ещё раз');
+      throw new Error(`GitHub API ${put.status}: ${errText.slice(0,100)}`);
+    }
+
+    // 4. Успех
+    const contentEl = document.querySelector('.content');
+    if(contentEl){
+      contentEl.insertAdjacentHTML('afterbegin',
+        `<div class="info">✅ <b>Заявка принята!</b><br>Товар: ${esc(p.name)}<br>Цена: ${p.price} ⭐<br>Номер заказа: <b>#${nid}</b><br><br>Свяжись с <b>@O101010101O1</b> для получения товара.</div>`);
+      contentEl.scrollTop = 0;
+    }
+    if(btn) btn.textContent = '✅ Отправлено';
+
+    STATE = state;
+
+  } catch(e) {
+    console.error(e);
+    if(btn){ btn.disabled = false; btn.textContent = `💳 Оплатить ${p.price} ⭐`; }
+    const contentEl = document.querySelector('.content');
+    if(contentEl){
+      contentEl.insertAdjacentHTML('afterbegin',
+        `<div class="err">❌ Ошибка: ${esc(e.message)}<br><small>Свяжись с @O101010101O1</small></div>`);
+      contentEl.scrollTop = 0;
+    }
+  }
+}
+
+async function init(){
+  try{
+    const result = await fetchState();
+    STATE = result.state;
+    window.__DEMO__ = !!result.demo;
+    window.__DEMO_REASON__ = result.reason || '';
+    render();
+  }catch(e){
+    STATE = DEMO_STATE;
+    window.__DEMO__ = true;
+    window.__DEMO_REASON__ = e.message;
+    render();
+  }
+}
+
+init();
+</script>
+</body>
+</html>
