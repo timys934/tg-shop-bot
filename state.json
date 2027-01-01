@@ -1,5 +1,12 @@
 {
   "admin_id": 9138578612,
   "purchases": [],
-  "notified": []
+  "notified": [],
+  "products": {
+    "Test": {
+      "name": "Test",
+      "description": "Test",
+      "price": 1
+    }
+  }
 }
