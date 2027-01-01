@@ -85,11 +85,7 @@ async def cmd_start(m: Message):
         return "ok"
     if await update_state(init) == "admin":
         await m.answer(f"👑 <b>Ты администратор!</b>\nID: <code>{m.from_user.id}</code>\n\n/panel — ссылка на панель")
-    kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="🛒 Магазин", callback_data="shop")],
-        [InlineKeyboardButton(text="⭐ Пополнить звёзды", url=REF_LINK)],
-    ])
-    await m.answer("👋 <b>Добро пожаловать в магазин!</b>\n\n🛒 Покупка товаров за звёзды.\n⭐ Не хватает звёзд — пополни.\n\nВыбери действие:", reply_markup=kb)
+    await show_shop(m.chat.id)
 
 @dp.message(Command("shop"))
 async def cmd_shop(m: Message): await show_shop(m.chat.id)
@@ -105,16 +101,21 @@ async def cmd_panel(m: Message):
 async def show_shop(chat_id, edit_id=None):
     state, _ = await _read_state()
     products = state.get("products") or {}
-    if not products:
-        if edit_id: await bot.edit_message_text("🛒 Магазин пуст", chat_id, edit_id)
-        else: await bot.send_message(chat_id, "🛒 Магазин пуст")
-        return
-    rows = [[InlineKeyboardButton(text=f"{p['name']} — {p['price']} ⭐", callback_data=f"buy:{pid}")]
-            for pid, p in products.items()]
+    rows = []
+    for pid, p in products.items():
+        rows.append([InlineKeyboardButton(
+            text=f"🛍 {p['name']} — {p['price']} ⭐",
+            callback_data=f"buy:{pid}",
+        )])
     rows.append([InlineKeyboardButton(text="⭐ Пополнить звёзды", url=REF_LINK)])
     kb = InlineKeyboardMarkup(inline_keyboard=rows)
-    if edit_id: await bot.edit_message_text("🛒 <b>Магазин</b>\n\nВыбери товар:", chat_id, edit_id, reply_markup=kb)
-    else: await bot.send_message(chat_id, "🛒 <b>Магазин</b>\n\nВыбери товар:", reply_markup=kb)
+    text = "🛒 <b>Каталог товаров</b>\n\nВыбери товар для покупки:"
+    if not products:
+        text = "🛒 <b>Каталог товаров</b>\n\n📭 Пока пусто. Загляни позже."
+    if edit_id:
+        await bot.edit_message_text(text, chat_id, edit_id, reply_markup=kb)
+    else:
+        await bot.send_message(chat_id, text, reply_markup=kb)
 
 @dp.callback_query(F.data == "shop")
 async def cb_shop(c: CallbackQuery):
@@ -129,9 +130,11 @@ async def cb_buy(c: CallbackQuery):
     kb = InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text=f"💳 Оплатить {p['price']} ⭐", callback_data=f"pay:{pid}")],
         [InlineKeyboardButton(text="⭐ Пополнить звёзды", url=REF_LINK)],
-        [InlineKeyboardButton(text="⬅️ Назад", callback_data="shop")],
+        [InlineKeyboardButton(text="⬅️ Назад в каталог", callback_data="shop")],
     ])
-    await c.message.edit_text(f"<b>{esc(p['name'])}</b>\n\n{esc(p.get('description',''))}\n\nЦена: <b>{p['price']} ⭐</b>", reply_markup=kb)
+    await c.message.edit_text(
+        f"<b>{esc(p['name'])}</b>\n\n{esc(p.get('description',''))}\n\nЦена: <b>{p['price']} ⭐</b>",
+        reply_markup=kb)
     await c.answer()
 
 @dp.callback_query(F.data.startswith("pay:"))
@@ -140,9 +143,15 @@ async def cb_pay(c: CallbackQuery):
     state, _ = await _read_state()
     p = (state.get("products") or {}).get(pid)
     if not p: await c.answer("Товар недоступен", show_alert=True); return
-    await bot.send_invoice(chat_id=c.message.chat.id, title=p["name"], description=p.get("description",""),
-        payload=f"purchase:{pid}", provider_token="",
-        currency="XTR", prices=[LabeledPrice(label=p["name"], amount=p["price"])])
+    await bot.send_invoice(
+        chat_id=c.message.chat.id,
+        title=p["name"],
+        description=p.get("description",""),
+        payload=f"purchase:{pid}",
+        provider_token="",
+        currency="XTR",
+        prices=[LabeledPrice(label=p["name"], amount=p["price"])],
+    )
     await c.answer()
 
 @dp.pre_checkout_query()
@@ -165,9 +174,17 @@ async def on_pay(m: Message):
             "status": "pending"
         })
     await update_state(add)
-    await m.answer("✅ <b>Спасибо за покупку!</b>\n\n"
-        f"📦 Товар: <b>{esc(p['name'])}</b>\n⭐ Оплачено: <b>{p['price']} звёзд</b>\n\n"
-        f"Для получения товара напиши {esc(CONTACT)}")
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="⭐ Пополнить звёзды", url=REF_LINK)],
+        [InlineKeyboardButton(text="🛒 В каталог", callback_data="shop")],
+    ])
+    await m.answer(
+        "✅ <b>Спасибо за покупку!</b>\n\n"
+        f"📦 Товар: <b>{esc(p['name'])}</b>\n"
+        f"⭐ Оплачено: <b>{p['price']} звёзд</b>\n\n"
+        f"Для получения товара напиши {esc(CONTACT)}",
+        reply_markup=kb
+    )
 
 async def process_refunds():
     state, _ = await _read_state()
