@@ -103,20 +103,6 @@ async def update_state(mutator):
             await asyncio.sleep(0.5 + i)
         return None
 
-def find_product(state, product_id):
-    """Ищет товар по id во всех категориях/подкатегориях."""
-    cats = state.get("categories") or {}
-    for cat_id, cat in cats.items():
-        for sub_id, sub in (cat.get("subcategories") or {}).items():
-            prods = sub.get("products") or {}
-            if product_id in prods:
-                p = prods[product_id]
-                p = dict(p)
-                p["_cat_id"] = cat_id
-                p["_sub_id"] = sub_id
-                return p
-    return None
-
 @dp.message(Command("start"))
 async def cmd_start(m: Message):
     def init(s):
