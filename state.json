@@ -3,10 +3,20 @@
   "purchases": [],
   "notified": [],
   "products": {
-    "Test": {
-      "name": "Test",
-      "description": "Test",
+    "p1": {
+      "name": "Товар 1",
+      "description": "Описание товара 1",
       "price": 1
+    },
+    "p2": {
+      "name": "Товар 2",
+      "description": "Описание товара 2",
+      "price": 5
+    },
+    "p3": {
+      "name": "Товар 3",
+      "description": "Описание товара 3",
+      "price": 10
     }
   }
 }
