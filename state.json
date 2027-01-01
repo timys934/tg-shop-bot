@@ -47,7 +47,12 @@
     },
     "Roblox": {
       "name": "Roblox",
-      "subcategories": {}
+      "subcategories": {
+        "Grow_A_Garden": {
+          "name": "Grow A Garden",
+          "products": {}
+        }
+      }
     }
   }
 }
