@@ -16,7 +16,7 @@ REF_LINK   = "https://t.me/tony_starsbot?start=ref9138578612"
 CONTACT    = "@O101010101O1"
 STATE_FILE = "state.json"
 
-PRODUCTS = {
+DEFAULT_PRODUCTS = {
     "p1": {"name": "Товар 1", "description": "Описание товара 1", "price": 1},
     "p2": {"name": "Товар 2", "description": "Описание товара 2", "price": 5},
     "p3": {"name": "Товар 3", "description": "Описание товара 3", "price": 10},
@@ -28,10 +28,13 @@ _lock = asyncio.Lock()
 
 def esc(s): return html_lib.escape(str(s), quote=False)
 def _h(): return {"Authorization": f"token {GH_TOKEN}", "Accept": "application/vnd.github+json"}
-def _empty(): return {"admin_id": None, "purchases": [], "notified": []}
+def _empty(): return {"admin_id": None, "purchases": [], "notified": [], "products": dict(DEFAULT_PRODUCTS)}
 def _norm(s):
     if not isinstance(s, dict): return _empty()
-    s.setdefault("admin_id", None); s.setdefault("purchases", []); s.setdefault("notified", [])
+    s.setdefault("admin_id", None)
+    s.setdefault("purchases", [])
+    s.setdefault("notified", [])
+    s.setdefault("products", dict(DEFAULT_PRODUCTS))
     return s
 
 async def _read_state():
@@ -100,8 +103,14 @@ async def cmd_panel(m: Message):
     await m.answer(f"🖥 <b>Веб-панель</b>\n\nhttps://{owner}.github.io/{repo}/")
 
 async def show_shop(chat_id, edit_id=None):
+    state, _ = await _read_state()
+    products = state.get("products") or {}
+    if not products:
+        if edit_id: await bot.edit_message_text("🛒 Магазин пуст", chat_id, edit_id)
+        else: await bot.send_message(chat_id, "🛒 Магазин пуст")
+        return
     rows = [[InlineKeyboardButton(text=f"{p['name']} — {p['price']} ⭐", callback_data=f"buy:{pid}")]
-            for pid, p in PRODUCTS.items()]
+            for pid, p in products.items()]
     rows.append([InlineKeyboardButton(text="⭐ Пополнить звёзды", url=REF_LINK)])
     kb = InlineKeyboardMarkup(inline_keyboard=rows)
     if edit_id: await bot.edit_message_text("🛒 <b>Магазин</b>\n\nВыбери товар:", chat_id, edit_id, reply_markup=kb)
@@ -114,22 +123,24 @@ async def cb_shop(c: CallbackQuery):
 @dp.callback_query(F.data.startswith("buy:"))
 async def cb_buy(c: CallbackQuery):
     pid = c.data.split(":",1)[1]
-    p = PRODUCTS.get(pid)
-    if not p: await c.answer("Нет", show_alert=True); return
+    state, _ = await _read_state()
+    p = (state.get("products") or {}).get(pid)
+    if not p: await c.answer("Товар недоступен", show_alert=True); return
     kb = InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text=f"💳 Оплатить {p['price']} ⭐", callback_data=f"pay:{pid}")],
         [InlineKeyboardButton(text="⭐ Пополнить звёзды", url=REF_LINK)],
         [InlineKeyboardButton(text="⬅️ Назад", callback_data="shop")],
     ])
-    await c.message.edit_text(f"<b>{esc(p['name'])}</b>\n\n{esc(p['description'])}\n\nЦена: <b>{p['price']} ⭐</b>", reply_markup=kb)
+    await c.message.edit_text(f"<b>{esc(p['name'])}</b>\n\n{esc(p.get('description',''))}\n\nЦена: <b>{p['price']} ⭐</b>", reply_markup=kb)
     await c.answer()
 
 @dp.callback_query(F.data.startswith("pay:"))
 async def cb_pay(c: CallbackQuery):
     pid = c.data.split(":",1)[1]
-    p = PRODUCTS.get(pid)
-    if not p: await c.answer("Нет", show_alert=True); return
-    await bot.send_invoice(chat_id=c.message.chat.id, title=p["name"], description=p["description"],
+    state, _ = await _read_state()
+    p = (state.get("products") or {}).get(pid)
+    if not p: await c.answer("Товар недоступен", show_alert=True); return
+    await bot.send_invoice(chat_id=c.message.chat.id, title=p["name"], description=p.get("description",""),
         payload=f"purchase:{pid}", provider_token="",
         currency="XTR", prices=[LabeledPrice(label=p["name"], amount=p["price"])])
     await c.answer()
@@ -140,7 +151,8 @@ async def on_pcq(q: PreCheckoutQuery): await q.answer(ok=True)
 @dp.message(F.successful_payment)
 async def on_pay(m: Message):
     pid = m.successful_payment.invoice_payload.split(":",1)[1]
-    p = PRODUCTS.get(pid, {"name": "Товар", "price": m.successful_payment.total_amount})
+    state, _ = await _read_state()
+    p = (state.get("products") or {}).get(pid) or {"name": "Товар", "price": m.successful_payment.total_amount}
     charge_id = m.successful_payment.telegram_payment_charge_id
     def add(s):
         nid = max((x.get("id",0) for x in s["purchases"]), default=0) + 1
