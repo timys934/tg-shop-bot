@@ -10,9 +10,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 h1{color:#38bdf8;margin:0 0 4px}
 .sub{color:#94a3b8;font-size:14px;margin-bottom:20px}
 .card{background:#1e293b;border-radius:12px;padding:20px;margin-bottom:20px;border:1px solid #334155}
-input,textarea,button{font-family:inherit;font-size:14px}
-input,textarea{width:100%;padding:10px;background:#0f172a;color:#e2e8f0;border:1px solid #475569;border-radius:8px;margin-top:4px}
-input:focus,textarea:focus{outline:none;border-color:#0ea5e9}
+input,textarea,select,button{font-family:inherit;font-size:14px}
+input,textarea,select{width:100%;padding:10px;background:#0f172a;color:#e2e8f0;border:1px solid #475569;border-radius:8px;margin-top:4px}
+input:focus,textarea:focus,select:focus{outline:none;border-color:#0ea5e9}
 textarea{min-height:70px;resize:vertical}
 button{padding:10px 18px;border-radius:8px;border:none;cursor:pointer;font-weight:600;transition:all .15s}
 .btn-primary{background:#0ea5e9;color:#fff}.btn-primary:hover{background:#0284c7}
@@ -48,6 +48,11 @@ tr:hover{background:#273549}
 .tab.active{color:#38bdf8;border-bottom-color:#38bdf8}
 label{font-size:12px;color:#94a3b8;display:block;margin-top:12px;margin-bottom:4px}
 .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cat-block{background:#0f172a;border-radius:10px;padding:14px;margin-bottom:12px;border:1px solid #334155}
+.cat-title{font-weight:bold;color:#38bdf8;font-size:15px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+.sub-title{font-weight:600;color:#e2e8f0;font-size:13px;margin:8px 0 4px;padding-left:12px}
+.product-row{display:flex;justify-content:space-between;align-items:center;padding:6px 12px;border-bottom:1px solid #334155;font-size:13px}
+.product-row:last-child{border-bottom:none}
 @media(max-width:700px){table{font-size:12px}th,td{padding:6px}.form-grid{grid-template-columns:1fr}}
 </style>
 </head>
@@ -77,7 +82,7 @@ label{font-size:12px;color:#94a3b8;display:block;margin-top:12px;margin-bottom:4
 
 <div class="tabs">
 <button class="tab active" id="tab-purchases" onclick="switchTab('purchases')">📋 Покупки</button>
-<button class="tab" id="tab-products" onclick="switchTab('products')">🛍 Товары</button>
+<button class="tab" id="tab-catalog" onclick="switchTab('catalog')">🛍 Каталог</button>
 </div>
 
 <div id="view-purchases">
@@ -90,14 +95,24 @@ label{font-size:12px;color:#94a3b8;display:block;margin-top:12px;margin-bottom:4
 <div id="table-container"></div>
 </div>
 
-<div id="view-products" style="display:none">
+<div id="view-catalog" style="display:none">
 <div class="card" style="background:#0f172a;margin-bottom:16px">
 <h3 style="margin-top:0;color:#38bdf8" id="prod-form-title">➕ Добавить товар</h3>
 <input type="hidden" id="prod-edit-id">
 <div class="form-grid">
 <div>
-<label>🆔 ID (латиница, без пробелов)</label>
-<input type="text" id="prod-id" placeholder="например: vip1">
+<label>📁 Раздел (категория)</label>
+<select id="prod-category" onchange="updateSubSelect()"></select>
+</div>
+<div>
+<label>📂 Подраздел</label>
+<select id="prod-subcategory"></select>
+</div>
+</div>
+<div class="form-grid" style="margin-top:12px">
+<div>
+<label>🆔 ID товара (латиница)</label>
+<input type="text" id="prod-id" placeholder="vip1">
 </div>
 <div>
 <label>📝 Название</label>
@@ -113,7 +128,13 @@ label{font-size:12px;color:#94a3b8;display:block;margin-top:12px;margin-bottom:4
 <button class="btn-secondary" onclick="resetProductForm()" id="prod-cancel-btn" style="display:none">❌ Отмена</button>
 </div>
 </div>
-<div id="products-list"></div>
+
+<div class="flex" style="margin-bottom:16px;flex-wrap:wrap">
+<button class="btn-primary" onclick="newCategory()">➕ Раздел</button>
+<button class="btn-primary" onclick="newSubcategory()">➕ Подраздел</button>
+</div>
+
+<div id="catalog-list"></div>
 </div>
 
 </div>
@@ -155,19 +176,19 @@ async function ghPut(path,content,sha,msg){
   return r.json();
 }
 
-const EMPTY_STATE={admin_id:null,purchases:[],notified:[],products:{}};
+const EMPTY_STATE={admin_id:null,purchases:[],notified:[],categories:{}};
 async function loadState(){
   const f=await ghGet(STATE_PATH);
   if(f.notFound){
     const res=await ghPut(STATE_PATH,JSON.stringify(EMPTY_STATE,null,2),null,'Init state.json');
-    return {state:{admin_id:null,purchases:[],notified:[],products:{}},sha:res.content.sha,created:true};
+    return {state:{admin_id:null,purchases:[],notified:[],categories:{}},sha:res.content.sha,created:true};
   }
   const s=b64dec(f.content);
   let state;
   try{state=s.trim()?JSON.parse(s):{...EMPTY_STATE};}catch(e){state={...EMPTY_STATE};}
   state.purchases=state.purchases||[];
   state.notified=state.notified||[];
-  state.products=state.products||{};
+  state.categories=state.categories||{};
   if(state.admin_id===undefined) state.admin_id=null;
   return {state,sha:f.sha,created:false};
 }
@@ -187,7 +208,8 @@ async function loadAndRender(){
     $('auth-card').style.display='none';$('panel').style.display='block';
     if(created) showMsg('ℹ️ state.json создан автоматически','info');
     renderPurchases(state);
-    renderProducts(state);
+    renderCatalog(state);
+    fillCategorySelects(state);
   }catch(e){
     const m=e.message||'';
     if(m.includes('401')){showMsg('❌ Неверный токен (401)','error');logout();}
@@ -197,9 +219,9 @@ async function loadAndRender(){
 
 function switchTab(tab){
   $('tab-purchases').classList.toggle('active', tab==='purchases');
-  $('tab-products').classList.toggle('active', tab==='products');
+  $('tab-catalog').classList.toggle('active', tab==='catalog');
   $('view-purchases').style.display = tab==='purchases'?'block':'none';
-  $('view-products').style.display = tab==='products'?'block':'none';
+  $('view-catalog').style.display = tab==='catalog'?'block':'none';
 }
 
 const STATUS={
@@ -230,10 +252,11 @@ function renderPurchases(state){
     if(p.status==='refunded') actions.push(`<button class="btn-secondary btn-sm" disabled>💸 Возвращено</button>`);
     if(p.status==='refund_failed') actions.push(`<button class="btn-danger btn-sm" onclick="refund(${p.id})">🔁 Повторить</button>`);
     if((p.status==='pending'||p.status==='done')&&p.charge_id) actions.push(`<button class="btn-danger btn-sm" onclick="refund(${p.id})">💸 Вернуть</button>`);
+    const catPath = p.category_id ? `${p.category_id}${p.subcategory_id?' → '+p.subcategory_id:''}` : '';
     return `<tr>
       <td>#${p.id}</td>
       <td><strong>${esc(p.full_name||'')}</strong><br><small style="color:#94a3b8">${esc(p.username||'—')} · ID: ${p.user_id}</small></td>
-      <td>${esc(p.product||'')}</td>
+      <td>${esc(p.product||'')}<br><small style="color:#94a3b8">${esc(catPath)}</small></td>
       <td>${p.price} ⭐</td>
       <td>${esc(date)}</td>
       <td><span class="badge ${st.cls}">${st.label}</span></td>
@@ -284,42 +307,97 @@ async function refund(pid){
   }
 }
 
-function renderProducts(state){
-  const products=state.products||{};
-  const entries=Object.entries(products);
+function renderCatalog(state){
+  const cats=state.categories||{};
+  const entries=Object.entries(cats);
   if(!entries.length){
-    $('products-list').innerHTML='<div class="empty">📦 Товаров пока нет — добавь первый выше</div>';
+    $('catalog-list').innerHTML='<div class="empty">📦 Каталог пуст — добавь раздел и товары</div>';
     return;
   }
-  const rows=entries.map(([id,p])=>`
-    <tr>
-      <td><code style="background:#0f172a;padding:2px 6px;border-radius:4px">${esc(id)}</code></td>
-      <td><strong>${esc(p.name)}</strong></td>
-      <td style="max-width:300px">${esc(p.description||'')}</td>
-      <td>${p.price} ⭐</td>
-      <td><div class="actions">
-        <button class="btn-primary btn-sm" onclick="editProduct('${esc(id)}')">✏️ Ред.</button>
-        <button class="btn-danger btn-sm" onclick="deleteProduct('${esc(id)}')">🗑 Удалить</button>
-      </div></td>
-    </tr>
-  `).join('');
-  $('products-list').innerHTML=`<table><thead><tr>
-    <th>ID</th><th>Название</th><th>Описание</th><th>Цена</th><th>Действия</th>
-  </tr></thead><tbody>${rows}</tbody></table>`;
+  let html='';
+  for(const [cid,cat] of entries){
+    html+=`<div class="cat-block">
+      <div class="cat-title">
+        <span>${esc(cat.name||cid)} <small style="color:#94a3b8;font-weight:normal">(${esc(cid)})</small></span>
+        <span class="actions">
+          <button class="btn-primary btn-sm" onclick="renameCategory('${esc(cid)}')">✏️</button>
+          <button class="btn-danger btn-sm" onclick="deleteCategory('${esc(cid)}')">🗑</button>
+        </span>
+      </div>`;
+    const subs=cat.subcategories||{};
+    const subEntries=Object.entries(subs);
+    if(!subEntries.length){
+      html+=`<div style="color:#64748b;font-size:13px;padding-left:12px">Подразделов нет</div>`;
+    }
+    for(const [sid,sub] of subEntries){
+      html+=`<div class="sub-title">
+        <span>📂 ${esc(sub.name||sid)} <small style="color:#94a3b8;font-weight:normal">(${esc(sid)})</small></span>
+        <span class="actions" style="display:inline-flex">
+          <button class="btn-secondary btn-sm" onclick="renameSubcategory('${esc(cid)}','${esc(sid)}')">✏️</button>
+          <button class="btn-danger btn-sm" onclick="deleteSubcategory('${esc(cid)}','${esc(sid)}')">🗑</button>
+        </span>
+      </div>`;
+      const products=sub.products||{};
+      const prodEntries=Object.entries(products);
+      if(!prodEntries.length){
+        html+=`<div style="color:#64748b;font-size:12px;padding-left:12px">Товаров нет</div>`;
+      }
+      for(const [pid,p] of prodEntries){
+        html+=`<div class="product-row">
+          <span><strong>${esc(p.name)}</strong> <small style="color:#94a3b8">(${esc(pid)}) — ${p.price}⭐</small></span>
+          <span class="actions">
+            <button class="btn-primary btn-sm" onclick="editProduct('${esc(cid)}','${esc(sid)}','${esc(pid)}')">✏️</button>
+            <button class="btn-danger btn-sm" onclick="deleteProduct('${esc(cid)}','${esc(sid)}','${esc(pid)}')">🗑</button>
+          </span>
+        </div>`;
+      }
+    }
+    html+=`</div>`;
+  }
+  $('catalog-list').innerHTML=html;
 }
 
-function editProduct(pid){
-  const p=(CURRENT_STATE.products||{})[pid];
+function fillCategorySelects(state){
+  const cats=state.categories||{};
+  const catSel=$('prod-category');
+  catSel.innerHTML='';
+  Object.entries(cats).forEach(([cid,cat])=>{
+    const opt=document.createElement('option');
+    opt.value=cid;opt.textContent=cat.name||cid;
+    catSel.appendChild(opt);
+  });
+  updateSubSelect();
+}
+
+function updateSubSelect(){
+  const state=CURRENT_STATE||{};
+  const cats=state.categories||{};
+  const cid=$('prod-category').value;
+  const subSel=$('prod-subcategory');
+  subSel.innerHTML='';
+  const subs=(cats[cid]||{}).subcategories||{};
+  Object.entries(subs).forEach(([sid,sub])=>{
+    const opt=document.createElement('option');
+    opt.value=sid;opt.textContent=sub.name||sid;
+    subSel.appendChild(opt);
+  });
+}
+
+function editProduct(cid,sid,pid){
+  const p=((CURRENT_STATE.categories||{})[cid]?.subcategories?.[sid]?.products||{})[pid];
   if(!p) return;
   $('prod-edit-id').value=pid;
   $('prod-id').value=pid;
   $('prod-id').disabled=true;
+  $('prod-category').value=cid;
+  updateSubSelect();
+  $('prod-subcategory').value=sid;
   $('prod-name').value=p.name||'';
   $('prod-desc').value=p.description||'';
   $('prod-price').value=p.price||1;
   $('prod-form-title').textContent='✏️ Редактировать товар';
-  $('prod-save-btn').textContent='💾 Сохранить';
   $('prod-cancel-btn').style.display='inline-block';
+  switchTab('catalog');
   window.scrollTo({top:0,behavior:'smooth'});
 }
 
@@ -336,11 +414,14 @@ function resetProductForm(){
 
 async function saveProduct(){
   const editId=$('prod-edit-id').value;
+  const cid=$('prod-category').value;
+  const sid=$('prod-subcategory').value;
   const id=(editId||$('prod-id').value).trim().replace(/[^a-zA-Z0-9_-]/g,'');
   const name=$('prod-name').value.trim();
   const desc=$('prod-desc').value.trim();
   const price=parseInt($('prod-price').value);
 
+  if(!cid||!sid){showMsg('Выбери раздел и подраздел','error');return}
   if(!id){showMsg('Введи ID товара','error');return}
   if(!name){showMsg('Введи название','error');return}
   if(!price||price<1){showMsg('Цена должна быть ≥ 1','error');return}
@@ -350,12 +431,16 @@ async function saveProduct(){
   for(let i=0;i<3;i++){
     try{
       const {state,sha}=await loadState();
-      state.products=state.products||{};
-      if(!editId && state.products[id]){
-        throw new Error('Товар с таким ID уже существует');
+      state.categories=state.categories||{};
+      state.categories[cid]=state.categories[cid]||{name:cid,subcategories:{}};
+      state.categories[cid].subcategories=state.categories[cid].subcategories||{};
+      state.categories[cid].subcategories[sid]=state.categories[cid].subcategories[sid]||{name:sid,products:{}};
+      state.categories[cid].subcategories[sid].products=state.categories[cid].subcategories[sid].products||{};
+      if(!editId && state.categories[cid].subcategories[sid].products[id]){
+        throw new Error('Товар с таким ID уже существует в этой подкатегории');
       }
-      state.products[id]={name,description:desc,price};
-      await saveState(state,sha,editId?`Edit product ${id}`:`Add product ${id}`);
+      state.categories[cid].subcategories[sid].products[id]={name,description:desc,price};
+      await saveState(state,sha,editId?`Edit ${cid}/${sid}/${id}`:`Add ${cid}/${sid}/${id}`);
       showMsg(editId?`✅ Товар "${name}" обновлён`:`✅ Товар "${name}" добавлен`);
       resetProductForm();
       await loadAndRender();
@@ -370,24 +455,97 @@ async function saveProduct(){
   }
 }
 
-async function deleteProduct(pid){
-  const p=(CURRENT_STATE.products||{})[pid];
+async function deleteProduct(cid,sid,pid){
+  const p=((CURRENT_STATE.categories||{})[cid]?.subcategories?.[sid]?.products||{})[pid];
   if(!p) return;
-  if(!confirm(`Удалить товар "${p.name}"?\n\nПокупки с этим товаром останутся в истории.`)) return;
-  for(let i=0;i<3;i++){
-    try{
-      const {state,sha}=await loadState();
-      if(state.products && state.products[pid]){
-        delete state.products[pid];
-        await saveState(state,sha,`Delete product ${pid}`);
-        showMsg(`🗑 Товар "${p.name}" удалён`);
-        await loadAndRender();return;
-      } else { await loadAndRender();return; }
-    }catch(e){
-      if(i===2) showMsg('Ошибка: '+e.message,'error');
-      else await sleep(1000);
-    }
-  }
+  if(!confirm(`Удалить товар "${p.name}"?`)) return;
+  const {state,sha}=await loadState();
+  try{
+    delete state.categories[cid].subcategories[sid].products[pid];
+    await saveState(state,sha,`Delete product ${cid}/${sid}/${pid}`);
+    showMsg(`🗑 Товар "${p.name}" удалён`);
+    await loadAndRender();
+  }catch(e){ showMsg('Ошибка: '+e.message,'error'); }
+}
+
+async function newCategory(){
+  const cid=prompt('ID раздела (латиница, без пробелов):\nнапример: roblox, minecraft');
+  if(!cid) return;
+  const clean=cid.trim().replace(/[^a-zA-Z0-9_-]/g,'');
+  if(!clean){alert('Некорректный ID');return}
+  const name=prompt('Название раздела (видно пользователю):\nнапример: 🎮 Roblox');
+  if(!name) return;
+  const {state,sha}=await loadState();
+  state.categories=state.categories||{};
+  if(state.categories[clean]){alert('Такой раздел уже есть');return}
+  state.categories[clean]={name:name.trim(),subcategories:{}};
+  await saveState(state,sha,`Add category ${clean}`);
+  showMsg(`✅ Раздел "${name}" добавлен`);
+  await loadAndRender();
+}
+
+async function renameCategory(cid){
+  const state=CURRENT_STATE||{};
+  const cat=(state.categories||{})[cid];
+  if(!cat) return;
+  const name=prompt('Новое название раздела:', cat.name||cid);
+  if(!name) return;
+  const {state:st,sha}=await loadState();
+  st.categories[cid].name=name.trim();
+  await saveState(st,sha,`Rename category ${cid}`);
+  showMsg(`✅ Переименовано`);
+  await loadAndRender();
+}
+
+async function deleteCategory(cid){
+  if(!confirm(`Удалить раздел "${cid}" со всеми подразделами и товарами?`)) return;
+  const {state,sha}=await loadState();
+  delete state.categories[cid];
+  await saveState(state,sha,`Delete category ${cid}`);
+  showMsg(`🗑 Раздел "${cid}" удалён`);
+  await loadAndRender();
+}
+
+async function newSubcategory(){
+  const cid=prompt('ID раздела, куда добавить подраздел:\nнапример: roblox');
+  if(!cid) return;
+  const state=CURRENT_STATE||{};
+  if(!(state.categories||{})[cid]){alert('Раздел не найден');return}
+  const sid=prompt('ID подраздела (латиница):\nнапример: steal_an_egg');
+  if(!sid) return;
+  const clean=sid.trim().replace(/[^a-zA-Z0-9_-]/g,'');
+  if(!clean){alert('Некорректный ID');return}
+  const name=prompt('Название подраздела:\nнапример: 🥚 Steal an Egg');
+  if(!name) return;
+  const {state:st,sha}=await loadState();
+  st.categories[cid].subcategories=st.categories[cid].subcategories||{};
+  if(st.categories[cid].subcategories[clean]){alert('Такой подраздел уже есть');return}
+  st.categories[cid].subcategories[clean]={name:name.trim(),products:{}};
+  await saveState(st,sha,`Add subcategory ${cid}/${clean}`);
+  showMsg(`✅ Подраздел "${name}" добавлен`);
+  await loadAndRender();
+}
+
+async function renameSubcategory(cid,sid){
+  const state=CURRENT_STATE||{};
+  const sub=((state.categories||{})[cid]?.subcategories||{})[sid];
+  if(!sub) return;
+  const name=prompt('Новое название подраздела:', sub.name||sid);
+  if(!name) return;
+  const {state:st,sha}=await loadState();
+  st.categories[cid].subcategories[sid].name=name.trim();
+  await saveState(st,sha,`Rename subcategory ${cid}/${sid}`);
+  showMsg(`✅ Переименовано`);
+  await loadAndRender();
+}
+
+async function deleteSubcategory(cid,sid){
+  if(!confirm(`Удалить подраздел "${sid}" со всеми товарами?`)) return;
+  const {state,sha}=await loadState();
+  delete state.categories[cid].subcategories[sid];
+  await saveState(state,sha,`Delete subcategory ${cid}/${sid}`);
+  showMsg(`🗑 Подраздел "${sid}" удалён`);
+  await loadAndRender();
 }
 
 (function init(){
