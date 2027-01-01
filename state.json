@@ -80,7 +80,13 @@
       "subcategories": {
         "Drygieprilogenia": {
           "name": "Другие приложения",
-          "products": {}
+          "products": {
+            "Navormodov": {
+              "name": "⚡НАБОР МОДОВ 30 В 1⚡ + 299.999 ПОДАРКОВ🎁",
+              "description": "Мод на \n•Discord \n•YouTube\n•Spotify\n•ВК музыка \n•Telegram\n•TikTok\n•Photomath",
+              "price": 50
+            }
+          }
         }
       }
     }
