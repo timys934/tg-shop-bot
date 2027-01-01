@@ -74,6 +74,10 @@
           }
         }
       }
+    },
+    "Drygieprilogenia": {
+      "name": "Другие приложения",
+      "subcategories": {}
     }
   }
 }
