@@ -32,7 +32,12 @@
   "categories": {
     "Telegram": {
       "name": "Telegram",
-      "subcategories": {}
+      "subcategories": {
+        "Car": {
+          "name": "Все товары",
+          "products": {}
+        }
+      }
     }
   }
 }
