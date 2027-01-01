@@ -29,5 +29,10 @@
   "notified": [
     2
   ],
-  "categories": {}
+  "categories": {
+    "Telegram": {
+      "name": "Telegram",
+      "subcategories": {}
+    }
+  }
 }
