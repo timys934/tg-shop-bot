@@ -77,7 +77,12 @@
     },
     "Drygieprilogenia": {
       "name": "Другие приложения",
-      "subcategories": {}
+      "subcategories": {
+        "Drygieprilogenia": {
+          "name": "Другие приложения",
+          "products": {}
+        }
+      }
     }
   }
 }
