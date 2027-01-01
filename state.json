@@ -35,7 +35,13 @@
       "subcategories": {
         "Car": {
           "name": "Все товары",
-          "products": {}
+          "products": {
+            "Username_six6seven_bot": {
+              "name": "Юзернейм @Six6seven_bot",
+              "description": "Юзернейм @Six6seven_bot",
+              "price": 50
+            }
+          }
         }
       }
     }
