@@ -23,7 +23,7 @@
       "price": 1,
       "charge_id": "stx9Hgctyn_a2UaOR-Lkbn70vw1nQRXH-cPGGqyvsSRl2FQ0C0hAzcyuFTtJhSdfoquiTYkdJ8Td27KP4WANiBPOPP-SzWFXJ-V8hepvqQ0Fhw",
       "date": "2027-01-01T20:32:48+00:00",
-      "status": "refund_requested"
+      "status": "refunded"
     }
   ],
   "notified": [
