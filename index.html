@@ -50,7 +50,7 @@ label{font-size:12px;color:#94a3b8;display:block;margin-top:12px;margin-bottom:4
 .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .cat-block{background:#0f172a;border-radius:10px;padding:14px;margin-bottom:12px;border:1px solid #334155}
 .cat-title{font-weight:bold;color:#38bdf8;font-size:15px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
-.sub-title{font-weight:600;color:#e2e8f0;font-size:13px;margin:8px 0 4px;padding-left:12px}
+.sub-title{font-weight:600;color:#e2e8f0;font-size:13px;margin:8px 0 4px;padding-left:12px;display:flex;justify-content:space-between;align-items:center}
 .product-row{display:flex;justify-content:space-between;align-items:center;padding:6px 12px;border-bottom:1px solid #334155;font-size:13px}
 .product-row:last-child{border-bottom:none}
 @media(max-width:700px){table{font-size:12px}th,td{padding:6px}.form-grid{grid-template-columns:1fr}}
@@ -101,7 +101,7 @@ label{font-size:12px;color:#94a3b8;display:block;margin-top:12px;margin-bottom:4
 <input type="hidden" id="prod-edit-id">
 <div class="form-grid">
 <div>
-<label>📁 Раздел (категория)</label>
+<label>📁 Раздел</label>
 <select id="prod-category" onchange="updateSubSelect()"></select>
 </div>
 <div>
@@ -437,7 +437,7 @@ async function saveProduct(){
       state.categories[cid].subcategories[sid]=state.categories[cid].subcategories[sid]||{name:sid,products:{}};
       state.categories[cid].subcategories[sid].products=state.categories[cid].subcategories[sid].products||{};
       if(!editId && state.categories[cid].subcategories[sid].products[id]){
-        throw new Error('Товар с таким ID уже существует в этой подкатегории');
+        throw new Error('Товар с таким ID уже существует');
       }
       state.categories[cid].subcategories[sid].products[id]={name,description:desc,price};
       await saveState(state,sha,editId?`Edit ${cid}/${sid}/${id}`:`Add ${cid}/${sid}/${id}`);
