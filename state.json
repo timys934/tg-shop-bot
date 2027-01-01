@@ -11,7 +11,7 @@
       "price": 1,
       "charge_id": "stxTOMjQM_d35uEoye9gonHgmHZXzh4eBOSp1IrYUrnQw_m-DRH9U77sidcjSRmJepxFbNDfZtOu0LvctdiJMBCM3oTKpNOL1Eum2dVSad63Zs",
       "date": "2027-01-01T20:31:27+00:00",
-      "status": "pending"
+      "status": "refund_requested"
     }
   ],
   "notified": [],
