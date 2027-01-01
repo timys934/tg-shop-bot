@@ -29,21 +29,5 @@
   "notified": [
     2
   ],
-  "categories": {
-    "minecraft": {
-      "name": "⛏ Minecraft",
-      "subcategories": {
-        "items": {
-          "name": "📦 Предметы",
-          "products": {
-            "m1": {
-              "name": "Алмазы x64",
-              "description": "64 алмаза",
-              "price": 5
-            }
-          }
-        }
-      }
-    }
-  }
+  "categories": {}
 }
