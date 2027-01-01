@@ -50,7 +50,13 @@
       "subcategories": {
         "Grow_A_Garden": {
           "name": "Grow A Garden",
-          "products": {}
+          "products": {
+            "10kkpopolnenie": {
+              "name": "10кк на акк в grow a garden",
+              "description": "10 миллионов в grow a garden \n\nКак проходит передача? Вы заходите на сервер и я вас передаю растения и вы их продаёте \n\n🛡️Без входа в аккаунт\n🛡️растения передаём через трейд",
+              "price": 65
+            }
+          }
         }
       }
     }
